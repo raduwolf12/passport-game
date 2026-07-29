@@ -7,6 +7,7 @@ Turns your trips into a travel collection game — entirely from data you alread
 - **Niche sub-national territories are detected the same way.** A handful of curated regions with no ISO country code of their own — Gagauzia, Transnistria, Kaliningrad, Scotland, Catalonia, Crimea, Easter Island, Zanzibar, the Kurdistan Region — get their own flavor badge if a place lands inside them, on top of counting normally toward their actual sovereign country.
 - **Dependent territories with their own ISO code** (Greenland, the Faroe Islands, Svalbard, Hong Kong, Macau, Puerto Rico, Gibraltar) are tracked as distinct from the country they belong to — visiting Greenland isn't the same as visiting Denmark.
 - **Click "Scan trips"** to walk every trip you have and turn newly-discovered countries into permanent stamps. That's the only way stamps get created. Re-scanning is safe — already-earned stamps are never touched or re-derived.
+- **Scanning tells you what you just won.** Every badge that unlocks for the first time shows up as a small celebration right after the scan that earned it — scanning again never re-announces a badge you already have.
 
 Because the classification is coordinate-based rather than a survey-grade GIS lookup, it's approximate — a place right on a shared border can occasionally resolve to the neighbouring country. That's a deliberate trade-off for a fun travel game, not a legal record.
 
@@ -23,7 +24,7 @@ Because the classification is coordinate-based rather than a survey-grade GIS lo
 The heart of the plugin. Every trip with country data, showing which countries were visited and marking with ★ any country visited there for the first time.
 
 ## Screenshots
-Not yet captured — see `docs/screenshot.png` once added.
+![Passport Game — light and dark](docs/screenshot.png)
 
 ## Permissions
 - `db:read:trips` — read your trips and their places (including coordinates) to detect countries and territories
