@@ -670,11 +670,7 @@ body.trek-ui {
 .badge:hover{background:var(--bg-hover);}
 .badge.locked{opacity:.62;}
 .badge-ring-wrap{position:relative;width:56px;height:56px;margin:0 auto 8px;}
-.badge-ring{position:absolute;inset:0;border-radius:50%;
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
-  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}
-.badge-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;}
-.badge-emoji.locked-emoji{font-size:17px;opacity:.55;}
+.badge-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
 .badge-title{font-size:11.5px;font-weight:700;color:var(--text-primary);line-height:1.25;}
 .badge-progress{font-size:9.5px;color:var(--text-faint);font-weight:600;margin-top:2px;}
 
@@ -707,10 +703,7 @@ body.trek-ui {
 .detail-back:hover{color:var(--text-primary);}
 .detail-hero{text-align:center;margin:8px 0 20px;}
 .detail-ring-wrap{position:relative;width:104px;height:104px;margin:0 auto 14px;}
-.detail-ring{position:absolute;inset:0;border-radius:50%;
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
-  mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));}
-.detail-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;}
+.detail-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
 .detail-title{font-size:22px;font-weight:800;color:var(--text-primary);margin-bottom:4px;}
 .detail-desc{font-size:13px;color:var(--text-muted);}
 .detail-card{background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px;}
@@ -885,26 +878,62 @@ function renderOverview(){
 // ── Achievements ──────────────────────────────────────────────────────────────
 var badgeFilter='all';
 var selectedBadgeId=null;
+// Hand-built line icons (lucide-style, 24x24, stroke=currentColor) instead of
+// emoji — crisp at any size and doesn't depend on the platform's emoji font
+// (which is where the flag-pill rendering got rough on some systems).
+var ICONS={
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 2.5 15.5 0 18"/><path d="M12 3c-2.5 2.5-2.5 15.5 0 18"/>',
+  flag:'<path d="M5 3v18"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  trophy:'<path d="M7 4h10v4a5 5 0 01-10 0V4z"/><path d="M7 5H4a3 3 0 003 3"/><path d="M17 5h3a3 3 0 01-3 3"/><path d="M9 21h6"/><path d="M12 13v4"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5l-2 5-5 2 2-5z"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  backpack:'<rect x="6" y="8" width="12" height="12" rx="2"/><path d="M9 8V6a3 3 0 016 0v2"/><rect x="9" y="12" width="6" height="4"/>',
+  pin:'<path d="M12 21s7-7.5 7-12a7 7 0 00-14 0c0 4.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  bulb:'<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 00-3 11c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a6 6 0 00-3-11z"/>',
+  snowflake:'<path d="M12 2v20"/><path d="M4.5 7l15 10"/><path d="M19.5 7l-15 10"/>',
+  crown:'<path d="M4 17h16l-1-8-4 3-3-6-3 6-4-3z"/><path d="M6 20h12"/>',
+  waves:'<path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+  leaf:'<path d="M5 21c8-1 13-6 14-14-8 1-13 6-14 14z"/><path d="M5 21c2-4 5-7 9-9"/>',
+  flame:'<path d="M12 2c2 4-2 5-2 9a4 4 0 108 0c0-3-2-4-2-7 3 2 5 6 5 9a7 7 0 11-14 0c0-4 2-7 5-11z"/>',
+  star:'<path d="M12 2.5l2.9 6.4 7 0.7-5.3 4.8 1.6 6.9L12 17.6 5.8 21.3l1.6-6.9-5.3-4.8 7-0.7z"/>',
+};
+function iconSvg(name,size){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[name]||ICONS.star)+'</svg>';
+}
+var TYPE_ICON={milestone:'globe',continent:'compass',collection:'layers',trip:'backpack',niche:'pin',trivia:'bulb'};
+var ID_ICON={first_stamp:'flag',all_countries:'trophy',globetrotter_150:'crown',territory_hunter_all:'crown',
+  arctic_explorer:'snowflake',continent_an:'snowflake',island_hopper:'waves',six_continents:'globe'};
+function iconForBadge(a){return ID_ICON[a.id]||TYPE_ICON[a.type]||'star';}
+var TIER_ICON={explorer:'leaf',adventurer:'flame',legend:'star',mythical:'crown'};
 var BADGE_GROUPS=[
-  {type:'milestone',label:'Milestones',icon:'🌍'},
-  {type:'continent',label:'Continents',icon:'🧭'},
-  {type:'collection',label:'Collections',icon:'🗂️'},
-  {type:'trip',label:'Trip Feats',icon:'🎒'},
-  {type:'niche',label:'Niche Territories',icon:'📍'},
-  {type:'trivia',label:'Trivia',icon:'💡'},
+  {type:'milestone',label:'Milestones',icon:'globe'},
+  {type:'continent',label:'Continents',icon:'compass'},
+  {type:'collection',label:'Collections',icon:'layers'},
+  {type:'trip',label:'Trip Feats',icon:'backpack'},
+  {type:'niche',label:'Niche Territories',icon:'pin'},
+  {type:'trivia',label:'Trivia',icon:'bulb'},
 ];
-var TIER_EMOJI={explorer:'🌱',adventurer:'🔥',legend:'⭐',mythical:'👑'};
 function tierColor(tier){return 'var(--tier-'+(tier||'explorer')+')';}
-function ringStyle(a){
-  var pct=Math.round((a.progress/(a.total||1))*100);
-  var col=a.unlocked?tierColor(a.tier):tierColor(a.tier);
-  return 'background:conic-gradient('+col+' '+pct+'%, var(--bg-tertiary) 0);';
+// A true SVG ring instead of the conic-gradient+mask trick — crisp at any
+// size, a perfect circle regardless of parent layout, and a rounded cap so a
+// small percentage still reads as an arc rather than a jagged sliver.
+function progressRing(pct, color, size, stroke){
+  var r=(size-stroke)/2, c=size/2, circ=2*Math.PI*r;
+  pct=Math.max(0,Math.min(100,pct));
+  var offset=circ*(1-pct/100);
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" style="position:absolute;inset:0;transform:rotate(-90deg);">'+
+    '<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="var(--bg-tertiary)" stroke-width="'+stroke+'"/>'+
+    (pct>0?'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+stroke+'" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+offset+'"/>':'')+
+  '</svg>';
 }
 function badgeHtml(a){
+  var pct=Math.round((a.progress/(a.total||1))*100);
+  var col=a.unlocked?tierColor(a.tier):'var(--text-faint)';
   return '<div class="badge'+(a.unlocked?' unlocked':' locked')+'" data-badge-id="'+a.id+'">'+
     '<div class="badge-ring-wrap">'+
-      '<div class="badge-ring" style="'+ringStyle(a)+'"></div>'+
-      '<div class="badge-emoji'+(a.unlocked?'':' locked-emoji')+'">'+(a.unlocked?a.icon:'🔒')+'</div>'+
+      progressRing(pct,tierColor(a.tier),56,4)+
+      '<div class="badge-emoji" style="color:'+col+'">'+(a.unlocked?iconSvg(iconForBadge(a),26):iconSvg('lock',20))+'</div>'+
     '</div>'+
     '<div class="badge-title">'+escHtml(a.title)+'</div>'+
     (a.total>1?'<div class="badge-progress">'+(a.unlocked?'Complete':a.progress+' / '+a.total)+'</div>':'')+
@@ -940,12 +969,12 @@ function renderBadgeDetail(a){
   var earnedHtml=earned.length?
     '<div class="detail-card"><div class="detail-card-title">How you earned it</div>'+
     '<div class="earned-pills">'+earned.map(function(c){return '<span class="earned-pill">'+flagEmoji(c.code)+' '+escHtml(c.name)+'</span>';}).join('')+'</div></div>':'';
-  var groupMeta=BADGE_GROUPS.find(function(g){return g.type===a.type;})||{label:a.type,icon:'🏅'};
+  var groupMeta=BADGE_GROUPS.find(function(g){return g.type===a.type;})||{label:a.type,icon:'star'};
   return '<button class="detail-back" onclick="closeBadgeDetail()">‹ Back</button>'+
     '<div class="detail-hero">'+
       '<div class="detail-ring-wrap">'+
-        '<div class="detail-ring" style="background:conic-gradient('+col+' '+pct+'%, var(--bg-tertiary) 0);"></div>'+
-        '<div class="detail-emoji">'+(a.unlocked?a.icon:'🔒')+'</div>'+
+        progressRing(pct,col,104,6)+
+        '<div class="detail-emoji" style="color:'+(a.unlocked?col:'var(--text-faint)')+'">'+(a.unlocked?iconSvg(iconForBadge(a),46):iconSvg('lock',36))+'</div>'+
       '</div>'+
       '<div class="detail-title">'+escHtml(a.title)+'</div>'+
       '<div class="detail-desc">'+escHtml(a.desc)+'</div>'+
@@ -957,9 +986,9 @@ function renderBadgeDetail(a){
     '</div>'+
     earnedHtml+
     '<div class="detail-chip-row">'+
-      '<div class="detail-chip"><div class="detail-chip-icon" style="background:var(--bg-tertiary);">'+groupMeta.icon+'</div>'+
+      '<div class="detail-chip"><div class="detail-chip-icon" style="background:var(--bg-tertiary);color:var(--text-secondary);">'+iconSvg(groupMeta.icon,15)+'</div>'+
         '<div class="detail-chip-label">Category</div><div class="detail-chip-value">'+escHtml(groupMeta.label)+'</div></div>'+
-      '<div class="detail-chip"><div class="detail-chip-icon" style="background:color-mix(in oklch,'+col+' 18%,transparent);">'+(TIER_EMOJI[a.tier]||'🏅')+'</div>'+
+      '<div class="detail-chip"><div class="detail-chip-icon" style="background:color-mix(in oklch,'+col+' 18%,transparent);color:'+col+';">'+iconSvg(TIER_ICON[a.tier]||'star',15)+'</div>'+
         '<div class="detail-chip-label">Difficulty</div><div class="detail-chip-value" style="color:'+col+'">'+escHtml(a.tierLabel||'')+'</div></div>'+
     '</div>';
 }
@@ -980,12 +1009,12 @@ function renderAchievements(){
     var items=shown.filter(function(a){return a.type===g.type;});
     if(!items.length)return '';
     var doneCount=items.filter(function(a){return a.unlocked;}).length;
-    return '<div class="badge-group-title">'+g.icon+' '+g.label+' <span class="badge-group-count">('+doneCount+'/'+items.length+')</span></div>'+
+    return '<div class="badge-group-title"><span style="color:var(--text-muted);display:inline-flex;">'+iconSvg(g.icon,14)+'</span>'+g.label+' <span class="badge-group-count">('+doneCount+'/'+items.length+')</span></div>'+
       '<div class="achievements-grid">'+items.map(badgeHtml).join('')+'</div>';
   }).join('');
 
   return '<div class="ach-header">'+
-      '<div><div class="badge-group-title" style="margin:0 0 2px;font-size:14px;">🏆 Badges</div>'+
+      '<div><div class="badge-group-title" style="margin:0 0 2px;font-size:14px;color:var(--warning);"><span style="display:inline-flex;">'+iconSvg('trophy',16)+'</span><span style="color:var(--text-primary);">Badges</span></div>'+
       '<div class="ach-header-sub">'+unlocked+' of '+achievements.length+' unlocked</div></div>'+
       '<div class="ach-header-pct" style="color:var(--warning)">'+pct+'%</div>'+
     '</div>'+
