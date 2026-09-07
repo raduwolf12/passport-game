@@ -287,17 +287,6 @@ function analyzePlaces(places) {
   }
   return { countries: [...countries], territories: [...territories], arctic }
 }
-// Best-effort day→places extraction. The day/place-assignment shape isn't
-// pinned down in the SDK docs, so this tries the field names a Day object is
-// most likely to carry and quietly returns [] rather than throw if none fit —
-// the "Same Day Explorer" badge is a bonus, not something worth crashing over.
-function placesForDay(day) {
-  if (Array.isArray(day?.places)) return day.places
-  if (Array.isArray(day?.assignments)) return day.assignments.map(a => a?.place || a).filter(Boolean)
-  if (Array.isArray(day?.items)) return day.items.map(a => a?.place || a).filter(Boolean)
-  return []
-}
-
 // ── Migration ─────────────────────────────────────────────────────────────────
 const MIGRATION = `CREATE TABLE IF NOT EXISTS stamps (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -327,7 +316,7 @@ const DIFFICULTY_OVERRIDES = {
   globetrotter_150: 'mythical', all_countries: 'mythical',
   continent_an: 'mythical', six_continents: 'legend',
   territory_hunter_1: 'explorer', territory_hunter_3: 'adventurer', territory_hunter_all: 'legend',
-  island_hopper: 'adventurer', arctic_explorer: 'legend', same_day_explorer: 'explorer',
+  island_hopper: 'adventurer', arctic_explorer: 'legend',
   territory_first: 'explorer', territory_three: 'adventurer',
   first_trip: 'explorer', ten_trips: 'adventurer', twentyfive_trips: 'legend',
   multi_continent_trip: 'adventurer', country_collector: 'adventurer',
@@ -355,7 +344,7 @@ function withDifficulty(achievements) {
 
 // ── Achievement definitions ───────────────────────────────────────────────────
 function computeAchievements(visitedCodes, tripStats, territoryHits, extras) {
-  const { arcticHit = false, maxCountriesInDay = 0 } = extras || {}
+  const { arcticHit = false } = extras || {}
   const count = visitedCodes.length
   const continents = new Set(visitedCodes.map(c => COUNTRY_DATA[c]?.c).filter(Boolean))
   const achievements = []
@@ -423,7 +412,7 @@ function computeAchievements(visitedCodes, tripStats, territoryHits, extras) {
   ]
   for (const f of TRIVIA_FACTS) {
     const hit = visitedCodes.includes(f.code)
-    achievements.push({ id: f.id, icon: f.icon, title: f.title, desc: f.desc, unlocked: hit, progress: hit ? 1 : 0, total: 1, type: 'trivia' })
+    achievements.push({ id: f.id, code: f.code, icon: f.icon, title: f.title, desc: f.desc, unlocked: hit, progress: hit ? 1 : 0, total: 1, type: 'trivia' })
   }
 
   // Continent collection
@@ -496,7 +485,7 @@ function computeAchievements(visitedCodes, tripStats, territoryHits, extras) {
   // for the underlying list; this is a milestone, not the full-set collection).
   const islandVisitedCount = COLLECTIONS.islands.codes.filter(c => visitedCodes.includes(c)).length
   achievements.push({
-    id: 'island_hopper', icon: '🏝️', title: 'Island Hopper', desc: `Visited ${ISLAND_HOPPER_THRESHOLD}+ island nations`,
+    id: 'island_hopper', collectionKey: 'islands', icon: '🏝️', title: 'Island Hopper', desc: `Visited ${ISLAND_HOPPER_THRESHOLD}+ island nations`,
     unlocked: islandVisitedCount >= ISLAND_HOPPER_THRESHOLD, progress: Math.min(islandVisitedCount, ISLAND_HOPPER_THRESHOLD), total: ISLAND_HOPPER_THRESHOLD, type: 'collection',
   })
 
@@ -504,12 +493,6 @@ function computeAchievements(visitedCodes, tripStats, territoryHits, extras) {
   achievements.push({
     id: 'arctic_explorer', icon: '🧊', title: 'Arctic Explorer', desc: 'Visited a place above the Arctic Circle',
     unlocked: arcticHit, progress: arcticHit ? 1 : 0, total: 1, type: 'niche',
-  })
-
-  // Same Day Explorer — 2+ countries visited on a single itinerary day.
-  achievements.push({
-    id: 'same_day_explorer', icon: '🌅', title: 'Same Day Explorer', desc: 'Visited 2+ countries in a single day',
-    unlocked: maxCountriesInDay >= 2, progress: Math.min(maxCountriesInDay, 2), total: 2, type: 'trip',
   })
 
   // Niche territory achievements — spotted via place geocodes, not Atlas
@@ -589,7 +572,6 @@ module.exports = definePlugin({
           const territoryHitSet = new Set()
           const tripCountByCountry = {}
           let arcticHit = false
-          let maxCountriesInDay = 0
 
           for (const trip of trips) {
             try {
@@ -597,13 +579,6 @@ module.exports = definePlugin({
               const { countries: codes, territories, arctic } = analyzePlaces(places)
               for (const t of territories) territoryHitSet.add(t)
               if (arctic) arcticHit = true
-              try {
-                const days = await ctx.trips.getDays(trip.id)
-                for (const day of days || []) {
-                  const dayCountries = analyzePlaces(placesForDay(day)).countries.length
-                  maxCountriesInDay = Math.max(maxCountriesInDay, dayCountries)
-                }
-              } catch (_e) {}
               if (codes.length > 0) {
                 const continents = new Set(codes.map(c => COUNTRY_DATA[c]?.c).filter(Boolean))
                 tripStats.maxCountriesInTrip = Math.max(tripStats.maxCountriesInTrip, codes.length)
@@ -625,7 +600,7 @@ module.exports = definePlugin({
             .map(t => ({ id: t.id, icon: t.icon, title: t.title }))
 
           // Achievements
-          const achievements = computeAchievements(allVisited, tripStats, [...territoryHitSet], { arcticHit, maxCountriesInDay })
+          const achievements = computeAchievements(allVisited, tripStats, [...territoryHitSet], { arcticHit })
 
           // Collection progress
           const collectionProgress = {}

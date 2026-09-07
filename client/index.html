@@ -665,19 +665,18 @@ body.trek-ui {
 
 /* Achievement badges */
 .achievements-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
-.badge{background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-md);padding:14px 12px;text-align:center;position:relative;transition:border-color .12s;}
-.badge.unlocked{border-color:color-mix(in oklch,var(--success) 40%,transparent);background:color-mix(in oklch,var(--success) 4%,var(--bg-card));}
-.badge.locked{opacity:.5;}
-.badge-icon{font-size:28px;margin-bottom:6px;}
-.badge-title{font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:2px;}
-.badge-desc{font-size:10.5px;color:var(--text-muted);line-height:1.4;}
-.badge-progress{font-size:10px;color:var(--accent);font-weight:700;margin-top:4px;}
-.badge-check{position:absolute;top:8px;right:8px;color:var(--success);font-size:12px;}
-.badge-tier{position:absolute;top:8px;left:8px;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:999px;}
-.badge-tier.tier-explorer{background:color-mix(in oklch,var(--info) 16%,transparent);color:var(--info);}
-.badge-tier.tier-adventurer{background:color-mix(in oklch,var(--success) 16%,transparent);color:var(--success);}
-.badge-tier.tier-legend{background:color-mix(in oklch,var(--warning) 18%,transparent);color:var(--warning);}
-.badge-tier.tier-mythical{background:color-mix(in oklch,var(--danger) 16%,transparent);color:var(--danger);}
+:root{--tier-explorer:#22c55e;--tier-adventurer:#3b82f6;--tier-legend:#f59e0b;--tier-mythical:#a855f7;}
+.badge{background:none;border:none;padding:8px 4px;text-align:center;position:relative;cursor:pointer;border-radius:var(--radius-md);transition:background .12s;}
+.badge:hover{background:var(--bg-hover);}
+.badge.locked{opacity:.62;}
+.badge-ring-wrap{position:relative;width:56px;height:56px;margin:0 auto 8px;}
+.badge-ring{position:absolute;inset:0;border-radius:50%;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));}
+.badge-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.badge-emoji.locked-emoji{font-size:17px;opacity:.55;}
+.badge-title{font-size:11.5px;font-weight:700;color:var(--text-primary);line-height:1.25;}
+.badge-progress{font-size:9.5px;color:var(--text-faint);font-weight:600;margin-top:2px;}
 
 /* Collection cards */
 .collections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
@@ -695,6 +694,40 @@ body.trek-ui {
 .badge-group-title{font-size:12px;font-weight:700;color:var(--text-secondary);margin:18px 0 8px;display:flex;align-items:center;gap:6px;}
 .badge-group-title:first-child{margin-top:0;}
 .badge-group-count{font-size:11px;color:var(--text-faint);font-weight:600;}
+
+/* Achievements header (overall progress) ----------------------------------- */
+.ach-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.ach-header-pct{font-size:26px;font-weight:900;line-height:1;}
+.ach-header-sub{font-size:12.5px;color:var(--text-muted);margin-top:4px;}
+.ach-bar-wrap{background:var(--bg-tertiary);border-radius:4px;height:6px;overflow:hidden;margin:10px 0 14px;}
+.ach-bar{height:100%;border-radius:4px;transition:width .4s;}
+
+/* Badge detail view ---------------------------------------------------------*/
+.detail-back{display:inline-flex;align-items:center;gap:4px;background:none;border:none;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;margin-bottom:10px;}
+.detail-back:hover{color:var(--text-primary);}
+.detail-hero{text-align:center;margin:8px 0 20px;}
+.detail-ring-wrap{position:relative;width:104px;height:104px;margin:0 auto 14px;}
+.detail-ring{position:absolute;inset:0;border-radius:50%;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));}
+.detail-emoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;}
+.detail-title{font-size:22px;font-weight:800;color:var(--text-primary);margin-bottom:4px;}
+.detail-desc{font-size:13px;color:var(--text-muted);}
+.detail-card{background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px;}
+.detail-card-title{font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:10px;}
+.detail-progress-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+.detail-progress-row .label{font-size:13px;color:var(--text-secondary);font-weight:600;}
+.detail-progress-row .pct{font-size:16px;font-weight:800;}
+.detail-bar-wrap{background:var(--bg-tertiary);border-radius:5px;height:8px;overflow:hidden;}
+.detail-bar{height:100%;border-radius:5px;transition:width .4s;}
+.detail-progress-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--text-faint);margin-top:6px;}
+.earned-pills{display:flex;flex-wrap:wrap;gap:6px;}
+.earned-pill{display:inline-flex;align-items:center;gap:6px;background:var(--bg-tertiary);border-radius:999px;padding:5px 10px 5px 6px;font-size:11.5px;color:var(--text-secondary);font-weight:600;}
+.detail-chip-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.detail-chip{background:var(--bg-card);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:14px;}
+.detail-chip-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:8px;}
+.detail-chip-label{font-size:10.5px;color:var(--text-faint);font-weight:600;margin-bottom:2px;}
+.detail-chip-value{font-size:14px;font-weight:800;color:var(--text-primary);}
 
 /* Territory chips */
 .territory-chip{background:color-mix(in oklch,var(--accent) 10%,transparent);border:1px solid color-mix(in oklch,var(--accent) 25%,transparent);border-radius:999px;padding:3px 10px;font-size:11.5px;color:var(--accent);font-weight:600;}
@@ -851,28 +884,95 @@ function renderOverview(){
 
 // ── Achievements ──────────────────────────────────────────────────────────────
 var badgeFilter='all';
+var selectedBadgeId=null;
 var BADGE_GROUPS=[
-  {type:'milestone',label:'Milestones'},
-  {type:'continent',label:'Continents'},
-  {type:'collection',label:'Collections'},
-  {type:'trip',label:'Trip Feats'},
-  {type:'niche',label:'Niche Territories'},
-  {type:'trivia',label:'Trivia'},
+  {type:'milestone',label:'Milestones',icon:'🌍'},
+  {type:'continent',label:'Continents',icon:'🧭'},
+  {type:'collection',label:'Collections',icon:'🗂️'},
+  {type:'trip',label:'Trip Feats',icon:'🎒'},
+  {type:'niche',label:'Niche Territories',icon:'📍'},
+  {type:'trivia',label:'Trivia',icon:'💡'},
 ];
+var TIER_EMOJI={explorer:'🌱',adventurer:'🔥',legend:'⭐',mythical:'👑'};
+function tierColor(tier){return 'var(--tier-'+(tier||'explorer')+')';}
+function ringStyle(a){
+  var pct=Math.round((a.progress/(a.total||1))*100);
+  var col=a.unlocked?tierColor(a.tier):tierColor(a.tier);
+  return 'background:conic-gradient('+col+' '+pct+'%, var(--bg-tertiary) 0);';
+}
 function badgeHtml(a){
-  return '<div class="badge'+(a.unlocked?' unlocked':' locked')+'">'+
-    (a.unlocked?'<div class="badge-check">✓</div>':'')+
-    (a.tier?'<div class="badge-tier tier-'+a.tier+'">'+a.tierLabel+'</div>':'')+
-    '<div class="badge-icon">'+a.icon+'</div>'+
+  return '<div class="badge'+(a.unlocked?' unlocked':' locked')+'" data-badge-id="'+a.id+'">'+
+    '<div class="badge-ring-wrap">'+
+      '<div class="badge-ring" style="'+ringStyle(a)+'"></div>'+
+      '<div class="badge-emoji'+(a.unlocked?'':' locked-emoji')+'">'+(a.unlocked?a.icon:'🔒')+'</div>'+
+    '</div>'+
     '<div class="badge-title">'+escHtml(a.title)+'</div>'+
-    '<div class="badge-desc">'+escHtml(a.desc)+'</div>'+
-    (a.total>1&&!a.unlocked?'<div class="badge-progress">'+a.progress+' / '+a.total+'</div>':'')+
-    (a.total>1&&a.unlocked?'<div class="badge-progress" style="color:var(--success)">Complete ✓</div>':'')+
+    (a.total>1?'<div class="badge-progress">'+(a.unlocked?'Complete':a.progress+' / '+a.total)+'</div>':'')+
   '</div>';
 }
+// Best-effort "how you earned it" country list for a badge — pulled from
+// already-loaded dashboard/country data, never a new request.
+function countriesForBadge(a){
+  var codes=[];
+  if(a.type==='milestone'&&(a.id.indexOf('globetrotter')===0||a.id==='first_stamp'||a.id==='all_countries')){
+    codes=dash.stamps.map(function(s){return s.country_code;});
+  } else if(a.type==='milestone'&&a.id.indexOf('territory_hunter')===0){
+    codes=dash.stamps.map(function(s){return s.country_code;}).filter(function(c){
+      return dash.collectionProgress.territories&&dash.collectionProgress.territories.codes.includes(c);
+    });
+  } else if(a.type==='collection'&&a.collectionKey&&dash.collectionProgress[a.collectionKey]){
+    codes=dash.collectionProgress[a.collectionKey].visitedCodes||[];
+  } else if(a.type==='continent'&&a.continent){
+    var inCont=countries.filter(function(c){return c.continent===a.continent;}).map(function(c){return c.code;});
+    codes=dash.stamps.map(function(s){return s.country_code;}).filter(function(c){return inCont.includes(c);});
+  } else if(a.type==='trivia'&&a.code&&a.unlocked){
+    codes=[a.code];
+  }
+  return codes.map(function(code){
+    var meta=countries.find(function(c){return c.code===code;});
+    return {code:code,name:meta?meta.name:code};
+  });
+}
+function renderBadgeDetail(a){
+  var pct=Math.round((a.progress/(a.total||1))*100);
+  var col=tierColor(a.tier);
+  var earned=countriesForBadge(a);
+  var earnedHtml=earned.length?
+    '<div class="detail-card"><div class="detail-card-title">How you earned it</div>'+
+    '<div class="earned-pills">'+earned.map(function(c){return '<span class="earned-pill">'+flagEmoji(c.code)+' '+escHtml(c.name)+'</span>';}).join('')+'</div></div>':'';
+  var groupMeta=BADGE_GROUPS.find(function(g){return g.type===a.type;})||{label:a.type,icon:'🏅'};
+  return '<button class="detail-back" onclick="closeBadgeDetail()">‹ Back</button>'+
+    '<div class="detail-hero">'+
+      '<div class="detail-ring-wrap">'+
+        '<div class="detail-ring" style="background:conic-gradient('+col+' '+pct+'%, var(--bg-tertiary) 0);"></div>'+
+        '<div class="detail-emoji">'+(a.unlocked?a.icon:'🔒')+'</div>'+
+      '</div>'+
+      '<div class="detail-title">'+escHtml(a.title)+'</div>'+
+      '<div class="detail-desc">'+escHtml(a.desc)+'</div>'+
+    '</div>'+
+    '<div class="detail-card">'+
+      '<div class="detail-progress-row"><span class="label">Progress</span><span class="pct" style="color:'+col+'">'+pct+'%</span></div>'+
+      '<div class="detail-bar-wrap"><div class="detail-bar" style="width:'+pct+'%;background:'+col+';"></div></div>'+
+      '<div class="detail-progress-foot"><span>'+a.progress+' units</span><span>Goal: '+a.total+'</span></div>'+
+    '</div>'+
+    earnedHtml+
+    '<div class="detail-chip-row">'+
+      '<div class="detail-chip"><div class="detail-chip-icon" style="background:var(--bg-tertiary);">'+groupMeta.icon+'</div>'+
+        '<div class="detail-chip-label">Category</div><div class="detail-chip-value">'+escHtml(groupMeta.label)+'</div></div>'+
+      '<div class="detail-chip"><div class="detail-chip-icon" style="background:color-mix(in oklch,'+col+' 18%,transparent);">'+(TIER_EMOJI[a.tier]||'🏅')+'</div>'+
+        '<div class="detail-chip-label">Difficulty</div><div class="detail-chip-value" style="color:'+col+'">'+escHtml(a.tierLabel||'')+'</div></div>'+
+    '</div>';
+}
+function closeBadgeDetail(){selectedBadgeId=null;renderTab('achievements');}
 function renderAchievements(){
   var achievements=dash.achievements;
+  if(selectedBadgeId){
+    var sel=achievements.find(function(a){return a.id===selectedBadgeId;});
+    if(sel)return renderBadgeDetail(sel);
+    selectedBadgeId=null;
+  }
   var unlocked=achievements.filter(function(a){return a.unlocked;}).length;
+  var pct=Math.round(unlocked/achievements.length*100);
   var shown=badgeFilter==='unlocked'?achievements.filter(function(a){return a.unlocked;}):
     badgeFilter==='locked'?achievements.filter(function(a){return !a.unlocked;}):achievements;
 
@@ -880,18 +980,21 @@ function renderAchievements(){
     var items=shown.filter(function(a){return a.type===g.type;});
     if(!items.length)return '';
     var doneCount=items.filter(function(a){return a.unlocked;}).length;
-    return '<div class="badge-group-title">'+g.label+' <span class="badge-group-count">('+doneCount+'/'+items.length+')</span></div>'+
+    return '<div class="badge-group-title">'+g.icon+' '+g.label+' <span class="badge-group-count">('+doneCount+'/'+items.length+')</span></div>'+
       '<div class="achievements-grid">'+items.map(badgeHtml).join('')+'</div>';
   }).join('');
 
-  return '<div style="display:flex;gap:8px;margin-bottom:6px;align-items:center;">'+
-    '<div style="font-size:13px;color:var(--text-muted);">'+unlocked+' / '+achievements.length+' badges earned</div>'+
-    '<div style="margin-left:auto;display:flex;gap:4px;">'+
+  return '<div class="ach-header">'+
+      '<div><div class="badge-group-title" style="margin:0 0 2px;font-size:14px;">🏆 Badges</div>'+
+      '<div class="ach-header-sub">'+unlocked+' of '+achievements.length+' unlocked</div></div>'+
+      '<div class="ach-header-pct" style="color:var(--warning)">'+pct+'%</div>'+
+    '</div>'+
+    '<div class="ach-bar-wrap"><div class="ach-bar" style="width:'+pct+'%;background:var(--warning);"></div></div>'+
+    '<div style="display:flex;gap:4px;margin-bottom:14px;">'+
       ['all','unlocked','locked'].map(function(f){
         return '<button class="btn-s badge-filter-btn" data-filter="'+f+'" style="'+(badgeFilter===f?'background:var(--accent);color:var(--accent-text);border-color:var(--accent)':'')+'">'+(f.charAt(0).toUpperCase()+f.slice(1))+'</button>';
       }).join('')+
     '</div>'+
-  '</div>'+
   groupsHtml;
 }
 
@@ -1003,6 +1106,9 @@ function rh(){
   var h=Math.ceil(document.documentElement.scrollHeight);window.parent.postMessage({type:'trek:resize',height:h+20},'*');
   document.querySelectorAll('.badge-filter-btn').forEach(function(b){
     b.onclick=function(){badgeFilter=b.dataset.filter;renderTab('achievements');};
+  });
+  document.querySelectorAll('.badge[data-badge-id]').forEach(function(b){
+    b.onclick=function(){selectedBadgeId=b.dataset.badgeId;renderTab('achievements');};
   });
 }
 window.parent.postMessage({type:'trek:ready'},'*');
