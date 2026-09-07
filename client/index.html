@@ -732,6 +732,7 @@ body.trek-ui {
     </div>
     <div class="header-actions">
       <button class="btn-s" onclick="doScanTrips()" id="scan-btn">🔍 Scan trips</button>
+      <button class="btn-s" onclick="doReverify()" id="reverify-btn" title="Check existing stamps against the current classification logic">🔬 Re-verify</button>
     </div>
   </div>
 
@@ -954,6 +955,31 @@ async function doScanTrips(){
     await loadData();
   }catch(e){alert('Scan failed: '+e.message);}
   btn.innerHTML='🔍 Scan trips';btn.disabled=false;
+}
+
+async function doReverify(){
+  var btn=document.getElementById('reverify-btn');
+  btn.innerHTML='<span class="spinner"></span> Checking…';btn.disabled=true;
+  try{
+    var diff=await invoke('/reverify','GET');
+    if(!diff.toAdd.length && !diff.toRemove.length){
+      alert('No corrections found — your stamps match the current classification logic.');
+    } else {
+      var lines=[];
+      if(diff.toAdd.length) lines.push('Would ADD: '+diff.toAdd.map(function(d){return flagEmoji(d.code)+' '+d.name;}).join(', '));
+      if(diff.toRemove.length) lines.push('Would REMOVE: '+diff.toRemove.map(function(d){return flagEmoji(d.code)+' '+d.name;}).join(', '));
+      lines.push('\nThis usually happens after a border-classification fix. Apply this correction?');
+      if(confirm(lines.join('\n'))){
+        await invoke('/reverify/apply','POST',{
+          addCodes: diff.toAdd.map(function(d){return d.code;}),
+          removeCodes: diff.toRemove.map(function(d){return d.code;}),
+        });
+        await loadData();
+        alert('Corrections applied.');
+      }
+    }
+  }catch(e){alert('Re-verify failed: '+e.message);}
+  btn.innerHTML='🔬 Re-verify';btn.disabled=false;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────

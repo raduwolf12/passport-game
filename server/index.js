@@ -344,6 +344,23 @@ function computeAchievements(visitedCodes, tripStats, territoryHits) {
     { code: 'BT', id: 'trivia_bt', icon: '😊', title: 'Measures Happiness, Not GDP', desc: 'Bhutan is famous for tracking Gross National Happiness alongside the economy' },
     { code: 'JP', id: 'trivia_jp', icon: '🥤', title: "More Vending Machines Than You'd Think", desc: 'Japan has one of the highest vending-machine densities in the world' },
     { code: 'AU', id: 'trivia_au', icon: '🕷️', title: 'Everything Here Can Technically Kill You', desc: "Australia's wildlife reputation precedes it" },
+    { code: 'RU', id: 'trivia_ru', icon: '🌍', title: 'Eleven Time Zones', desc: "Russia spans more time zones than any other country on Earth" },
+    { code: 'CA', id: 'trivia_ca', icon: '🦫', title: 'More Lakes Than The Rest Of The World Combined', desc: 'Canada holds roughly 60% of the world\'s lakes' },
+    { code: 'CL', id: 'trivia_cl', icon: '📏', title: "4,300km Long, Never More Than 350km Wide", desc: "Chile is the world's longest north-south country" },
+    { code: 'EG', id: 'trivia_eg', icon: '🏜️', title: '95% Uninhabited', desc: 'Nearly all Egyptians live on just 5% of the land, along the Nile' },
+    { code: 'FI', id: 'trivia_fi', icon: '🏝️', title: 'A Country Made Of Islands', desc: 'Finland has been measured with over 168,000 lakes and 179,000 islands' },
+    { code: 'GR', id: 'trivia_gr', icon: '🏝️', title: 'Six Thousand Islands', desc: 'Greece has around 6,000 islands and islets, of which only ~230 are inhabited' },
+    { code: 'IN', id: 'trivia_in', icon: '🗳️', title: "World's Largest Democracy", desc: 'India runs elections for close to a billion eligible voters' },
+    { code: 'ID', id: 'trivia_id', icon: '🌋', title: 'Seventeen Thousand Islands', desc: "Indonesia is the world's largest archipelagic state" },
+    { code: 'LU', id: 'trivia_lu', icon: '🌐', title: "One Of The World's Few Grand Duchies", desc: "Luxembourg is the world's last remaining sovereign grand duchy" },
+    { code: 'NO', id: 'trivia_no', icon: '☀️', title: 'The Midnight Sun', desc: 'Parts of northern Norway see continuous daylight for weeks each summer' },
+    { code: 'PH', id: 'trivia_ph', icon: '🏝️', title: 'Seven Thousand Six Hundred Islands', desc: 'The Philippines is made up of over 7,600 islands' },
+    { code: 'SG', id: 'trivia_sg', icon: '🌳', title: 'A City That Is Also A Country', desc: "Singapore is one of only three sovereign city-states in the world" },
+    { code: 'TR', id: 'trivia_tr', icon: '🌉', title: 'On Two Continents At Once', desc: 'Istanbul is the only major city in the world split across two continents' },
+    { code: 'US', id: 'trivia_us', icon: '🏞️', title: 'The First National Park', desc: 'Yellowstone, established in 1872, was the first national park anywhere in the world' },
+    { code: 'VU', id: 'trivia_vu', icon: '🌋', title: 'The Happiest Place On Earth', desc: 'Vanuatu has repeatedly topped the Happy Planet Index' },
+    { code: 'PW', id: 'trivia_pw', icon: '🪼', title: 'Swim With Millions Of Jellyfish', desc: "Palau's Jellyfish Lake is home to millions of stingless jellyfish" },
+    { code: 'KP', id: 'trivia_kp', icon: '🕰️', title: 'Ran On Its Own Time Zone', desc: 'North Korea briefly kept a unique 30-minute-offset time zone from 2015-2018' },
   ]
   for (const f of TRIVIA_FACTS) {
     const hit = visitedCodes.includes(f.code)
@@ -568,6 +585,86 @@ module.exports = definePlugin({
           }
 
           return { discovered, total: discovered.length }
+        })
+        return safeJson(200, result)
+      },
+    },
+
+    // ── Re-verify: recompute classification for all trips against the
+    // *current* boundary logic and diff it against persisted stamps, without
+    // touching anything. Lets a border-classification bug fix (see README)
+    // surface corrections instead of being stuck forever, while keeping scan's
+    // "never silently rewrite a stamp" guarantee — nothing changes until the
+    // user explicitly applies the diff via /reverify/apply. ─────────────────
+    {
+      method: 'GET', path: '/reverify', auth: true,
+      async handler(req, ctx) {
+        const result = await tryAttempt(async () => {
+          const trips = await ctx.trips.listMine()
+          const stamps = await ctx.db.query('SELECT country_code, trip_id, first_visited FROM stamps')
+          const stampByCode = new Map(stamps.map(s => [s.country_code, s]))
+
+          const currentCodes = new Map() // code -> earliest trip that still produces it
+          for (const trip of trips) {
+            try {
+              const places = await ctx.trips.getPlaces(trip.id)
+              const { countries } = analyzePlaces(places)
+              for (const code of countries) {
+                if (!currentCodes.has(code) || trip.id < currentCodes.get(code).id) currentCodes.set(code, trip)
+              }
+            } catch (_e) {}
+          }
+
+          const toAdd = [...currentCodes.keys()]
+            .filter(code => !stampByCode.has(code) && COUNTRY_DATA[code])
+            .map(code => ({ code, name: COUNTRY_DATA[code].n, trip: currentCodes.get(code).title, tripId: currentCodes.get(code).id }))
+
+          const toRemove = stamps
+            .filter(s => !currentCodes.has(s.country_code))
+            .map(s => ({ code: s.country_code, name: COUNTRY_DATA[s.country_code]?.n || s.country_code, firstVisited: s.first_visited }))
+
+          return { toAdd, toRemove, unchanged: stamps.length - toRemove.length }
+        })
+        return safeJson(200, result)
+      },
+    },
+
+    // ── Apply a previously-shown /reverify diff. Requires the caller to pass
+    // back exactly the codes they saw and confirmed — no implicit "apply
+    // whatever is currently stale" to avoid a stale-diff race. ─────────────
+    {
+      method: 'POST', path: '/reverify/apply', auth: true,
+      async handler(req, ctx) {
+        const result = await tryAttempt(async () => {
+          const addCodes = Array.isArray(req.body?.addCodes) ? req.body.addCodes : []
+          const removeCodes = Array.isArray(req.body?.removeCodes) ? req.body.removeCodes : []
+
+          let added = 0, removed = 0
+          if (removeCodes.length) {
+            const placeholders = removeCodes.map(() => '?').join(',')
+            const r = await ctx.db.exec(`DELETE FROM stamps WHERE country_code IN (${placeholders})`, removeCodes)
+            removed = r?.changes ?? removeCodes.length
+          }
+          if (addCodes.length) {
+            const trips = await ctx.trips.listMine()
+            for (const code of addCodes) {
+              if (!COUNTRY_DATA[code]) continue
+              let owningTrip = null
+              for (const trip of trips) {
+                try {
+                  const places = await ctx.trips.getPlaces(trip.id)
+                  const { countries } = analyzePlaces(places)
+                  if (countries.includes(code) && (!owningTrip || trip.id < owningTrip.id)) owningTrip = trip
+                } catch (_e) {}
+              }
+              await ctx.db.exec(
+                'INSERT OR IGNORE INTO stamps (country_code, source, first_visited, trip_id) VALUES (?, ?, ?, ?)',
+                [code, 'reverify', owningTrip?.start_date || null, owningTrip?.id || null]
+              )
+              added++
+            }
+          }
+          return { added, removed }
         })
         return safeJson(200, result)
       },
