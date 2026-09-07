@@ -111,7 +111,11 @@ const COLLECTIONS = {
   holytrinity: { name: 'Holy Trinity', icon: '⛪', codes: ['KN','LC','VC'] }, // three Caribbean nations named after saints
   himalaya: { name: 'Himalayan Giants', icon: '🧗', codes: ['NP','BT','PK','IN','CN'] }, // home to every peak over 8,000m
   landclub: { name: 'The "-land" Club', icon: '🏞️', codes: ['IS','IE','FI','PL','NL','NZ','CH','TH'] }, // yes, Switzerland and Thailand count
+  islands: { name: 'Island Nations', icon: '🏝️', codes: ['GB','IE','IS','CY','MT','JP','TW','PH','ID','SG','LK','MV','MG','MU','SC','KM','CV','ST','CU','DO','HT','JM','BS','BB','TT','DM','GD','LC','VC','KN','AG','NZ','FJ','PW','FM','MH','KI','NR','TO','TV','VU','WS','SB'] },
 }
+// Sovereign island nations with 10+ visited (parallel to Island Nations
+// collection completion, but a milestone rather than an all-or-nothing set).
+const ISLAND_HOPPER_THRESHOLD = 10
 
 // ── Geocoding ──────────────────────────────────────────────────────────────────
 // Country/territory codes are determined primarily from each place's own
@@ -263,22 +267,35 @@ function fallbackCode(p) {
   const raw = (p?.country_code || p?.countryCode || '').toString().toUpperCase()
   return (raw.length === 2 && COUNTRY_DATA[raw]) ? raw : null
 }
+const ARCTIC_CIRCLE_LAT = 66.5
 function classifyPlace(p) {
   const coord = coordOf(p)
-  if (!coord) return { code: fallbackCode(p), territories: [] }
+  if (!coord) return { code: fallbackCode(p), territories: [], arctic: false }
   const [lat, lng] = coord
   const code = countryFromCoords(lat, lng) || fallbackCode(p)
-  return { code, territories: territoriesFromCoords(lat, lng) }
+  return { code, territories: territoriesFromCoords(lat, lng), arctic: lat >= ARCTIC_CIRCLE_LAT }
 }
 // Classify every place in a trip at once — the one function every route uses.
 function analyzePlaces(places) {
   const countries = new Set(), territories = new Set()
+  let arctic = false
   for (const p of places || []) {
-    const { code, territories: hits } = classifyPlace(p)
+    const { code, territories: hits, arctic: isArctic } = classifyPlace(p)
     if (code) countries.add(code)
     for (const h of hits) territories.add(h)
+    if (isArctic) arctic = true
   }
-  return { countries: [...countries], territories: [...territories] }
+  return { countries: [...countries], territories: [...territories], arctic }
+}
+// Best-effort day→places extraction. The day/place-assignment shape isn't
+// pinned down in the SDK docs, so this tries the field names a Day object is
+// most likely to carry and quietly returns [] rather than throw if none fit —
+// the "Same Day Explorer" badge is a bonus, not something worth crashing over.
+function placesForDay(day) {
+  if (Array.isArray(day?.places)) return day.places
+  if (Array.isArray(day?.assignments)) return day.assignments.map(a => a?.place || a).filter(Boolean)
+  if (Array.isArray(day?.items)) return day.items.map(a => a?.place || a).filter(Boolean)
+  return []
 }
 
 // ── Migration ─────────────────────────────────────────────────────────────────
@@ -295,8 +312,50 @@ CREATE TABLE IF NOT EXISTS achievement_seen (
   unlocked_at TEXT DEFAULT (datetime('now'))
 );`
 
+// ── Difficulty tiers ──────────────────────────────────────────────────────────
+// Four tiers (Explorer → Adventurer → Legend → Mythical), assigned per-badge
+// rather than by a single formula: milestones/trip-feats/continents get an
+// explicit id->tier below (their difficulty depends on the real-world number,
+// not just their `total` field), everything else falls back to a size-based
+// rule from its `total`. A badge with no rule at all defaults to Adventurer —
+// safer than silently mis-ranking something as trivially Easy.
+const TIER_ORDER = ['explorer', 'adventurer', 'legend', 'mythical']
+const TIER_LABEL = { explorer: 'Explorer', adventurer: 'Adventurer', legend: 'Legend', mythical: 'Mythical' }
+const DIFFICULTY_OVERRIDES = {
+  first_stamp: 'explorer', globetrotter_5: 'explorer', globetrotter_10: 'adventurer',
+  globetrotter_25: 'adventurer', globetrotter_50: 'legend', globetrotter_100: 'legend',
+  globetrotter_150: 'mythical', all_countries: 'mythical',
+  continent_an: 'mythical', six_continents: 'legend',
+  territory_hunter_1: 'explorer', territory_hunter_3: 'adventurer', territory_hunter_all: 'legend',
+  island_hopper: 'adventurer', arctic_explorer: 'legend', same_day_explorer: 'explorer',
+  territory_first: 'explorer', territory_three: 'adventurer',
+  first_trip: 'explorer', ten_trips: 'adventurer', twentyfive_trips: 'legend',
+  multi_continent_trip: 'adventurer', country_collector: 'adventurer',
+  repeat_offender: 'explorer', one_and_done: 'adventurer',
+}
+function difficultyFor(a) {
+  if (DIFFICULTY_OVERRIDES[a.id]) return DIFFICULTY_OVERRIDES[a.id]
+  if (a.type === 'continent') return 'explorer' // any single (non-Antarctic) continent
+  if (a.type === 'trivia') return 'explorer' // unlocked by visiting one easy-to-reach country
+  if (a.type === 'niche') return 'adventurer' // curated sub-national spots — a deliberate detour
+  if (a.type === 'collection') {
+    const n = a.total || 0
+    if (n <= 4) return 'adventurer' // small set, but ALL-of-it is still a real ask
+    if (n <= 10) return 'legend'
+    return 'mythical' // e.g. every EU/Schengen/landlocked/island-nation country
+  }
+  return 'adventurer'
+}
+function withDifficulty(achievements) {
+  return achievements.map(a => {
+    const tier = difficultyFor(a)
+    return { ...a, tier, tierLabel: TIER_LABEL[tier], tierRank: TIER_ORDER.indexOf(tier) + 1 }
+  })
+}
+
 // ── Achievement definitions ───────────────────────────────────────────────────
-function computeAchievements(visitedCodes, tripStats, territoryHits) {
+function computeAchievements(visitedCodes, tripStats, territoryHits, extras) {
+  const { arcticHit = false, maxCountriesInDay = 0 } = extras || {}
   const count = visitedCodes.length
   const continents = new Set(visitedCodes.map(c => COUNTRY_DATA[c]?.c).filter(Boolean))
   const achievements = []
@@ -419,6 +478,40 @@ function computeAchievements(visitedCodes, tripStats, territoryHits) {
     })
   }
 
+  // Territory milestones — how many of the dependent territories (own ISO
+  // code, tracked as regular stamps) have been visited, parallel to the
+  // country milestones above.
+  const territoryCodes = COLLECTIONS.territories.codes
+  const territoryVisitedCount = territoryCodes.filter(c => visitedCodes.includes(c)).length
+  const territoryMilestones = [
+    { n: 1, id: 'territory_hunter_1', icon: '🗺️', title: 'Territory Hunter', desc: 'Visited your first dependent territory' },
+    { n: 3, id: 'territory_hunter_3', icon: '🧳', title: 'Territory Collector', desc: '3 dependent territories visited' },
+    { n: territoryCodes.length, id: 'territory_hunter_all', icon: '👑', title: 'Every Territory', desc: `All ${territoryCodes.length} tracked dependent territories visited` },
+  ]
+  for (const m of territoryMilestones) {
+    achievements.push({ ...m, unlocked: territoryVisitedCount >= m.n, progress: Math.min(territoryVisitedCount, m.n), total: m.n, type: 'milestone' })
+  }
+
+  // Island Hopper — visited N sovereign island nations (see COLLECTIONS.islands
+  // for the underlying list; this is a milestone, not the full-set collection).
+  const islandVisitedCount = COLLECTIONS.islands.codes.filter(c => visitedCodes.includes(c)).length
+  achievements.push({
+    id: 'island_hopper', icon: '🏝️', title: 'Island Hopper', desc: `Visited ${ISLAND_HOPPER_THRESHOLD}+ island nations`,
+    unlocked: islandVisitedCount >= ISLAND_HOPPER_THRESHOLD, progress: Math.min(islandVisitedCount, ISLAND_HOPPER_THRESHOLD), total: ISLAND_HOPPER_THRESHOLD, type: 'collection',
+  })
+
+  // Arctic Explorer — any place at or above the Arctic Circle (66.5°N).
+  achievements.push({
+    id: 'arctic_explorer', icon: '🧊', title: 'Arctic Explorer', desc: 'Visited a place above the Arctic Circle',
+    unlocked: arcticHit, progress: arcticHit ? 1 : 0, total: 1, type: 'niche',
+  })
+
+  // Same Day Explorer — 2+ countries visited on a single itinerary day.
+  achievements.push({
+    id: 'same_day_explorer', icon: '🌅', title: 'Same Day Explorer', desc: 'Visited 2+ countries in a single day',
+    unlocked: maxCountriesInDay >= 2, progress: Math.min(maxCountriesInDay, 2), total: 2, type: 'trip',
+  })
+
   // Niche territory achievements — spotted via place geocodes, not Atlas
   const territorySet = new Set(territoryHits || [])
   achievements.push({
@@ -435,7 +528,7 @@ function computeAchievements(visitedCodes, tripStats, territoryHits) {
     achievements.push({ id: 'territory_' + t.id, icon: t.icon, title: t.title, desc: t.desc, unlocked: hit, progress: hit ? 1 : 0, total: 1, type: 'niche' })
   }
 
-  return achievements
+  return withDifficulty(achievements)
 }
 
 module.exports = definePlugin({
@@ -495,12 +588,22 @@ module.exports = definePlugin({
           const tripsWithCountries = []
           const territoryHitSet = new Set()
           const tripCountByCountry = {}
+          let arcticHit = false
+          let maxCountriesInDay = 0
 
           for (const trip of trips) {
             try {
               const places = await ctx.trips.getPlaces(trip.id)
-              const { countries: codes, territories } = analyzePlaces(places)
+              const { countries: codes, territories, arctic } = analyzePlaces(places)
               for (const t of territories) territoryHitSet.add(t)
+              if (arctic) arcticHit = true
+              try {
+                const days = await ctx.trips.getDays(trip.id)
+                for (const day of days || []) {
+                  const dayCountries = analyzePlaces(placesForDay(day)).countries.length
+                  maxCountriesInDay = Math.max(maxCountriesInDay, dayCountries)
+                }
+              } catch (_e) {}
               if (codes.length > 0) {
                 const continents = new Set(codes.map(c => COUNTRY_DATA[c]?.c).filter(Boolean))
                 tripStats.maxCountriesInTrip = Math.max(tripStats.maxCountriesInTrip, codes.length)
@@ -522,7 +625,7 @@ module.exports = definePlugin({
             .map(t => ({ id: t.id, icon: t.icon, title: t.title }))
 
           // Achievements
-          const achievements = computeAchievements(allVisited, tripStats, [...territoryHitSet])
+          const achievements = computeAchievements(allVisited, tripStats, [...territoryHitSet], { arcticHit, maxCountriesInDay })
 
           // Collection progress
           const collectionProgress = {}

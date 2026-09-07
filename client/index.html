@@ -673,6 +673,11 @@ body.trek-ui {
 .badge-desc{font-size:10.5px;color:var(--text-muted);line-height:1.4;}
 .badge-progress{font-size:10px;color:var(--accent);font-weight:700;margin-top:4px;}
 .badge-check{position:absolute;top:8px;right:8px;color:var(--success);font-size:12px;}
+.badge-tier{position:absolute;top:8px;left:8px;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:999px;}
+.badge-tier.tier-explorer{background:color-mix(in oklch,var(--info) 16%,transparent);color:var(--info);}
+.badge-tier.tier-adventurer{background:color-mix(in oklch,var(--success) 16%,transparent);color:var(--success);}
+.badge-tier.tier-legend{background:color-mix(in oklch,var(--warning) 18%,transparent);color:var(--warning);}
+.badge-tier.tier-mythical{background:color-mix(in oklch,var(--danger) 16%,transparent);color:var(--danger);}
 
 /* Collection cards */
 .collections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
@@ -857,6 +862,7 @@ var BADGE_GROUPS=[
 function badgeHtml(a){
   return '<div class="badge'+(a.unlocked?' unlocked':' locked')+'">'+
     (a.unlocked?'<div class="badge-check">✓</div>':'')+
+    (a.tier?'<div class="badge-tier tier-'+a.tier+'">'+a.tierLabel+'</div>':'')+
     '<div class="badge-icon">'+a.icon+'</div>'+
     '<div class="badge-title">'+escHtml(a.title)+'</div>'+
     '<div class="badge-desc">'+escHtml(a.desc)+'</div>'+

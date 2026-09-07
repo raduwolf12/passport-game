@@ -13,13 +13,15 @@ Turns your trips into a travel collection game — entirely from data you alread
 Because the classification is coordinate-based rather than a survey-grade GIS lookup, it's approximate — a place right on a shared border can occasionally resolve to the neighbouring country. That's a deliberate trade-off for a fun travel game, not a legal record.
 
 ### Badges
-97 achievement badges, grouped into six categories:
-- **Milestones** — 1, 5, 10, 25, 50, 100, 150, 193 countries
+104 achievement badges, grouped into six categories:
+- **Milestones** — 1, 5, 10, 25, 50, 100, 150, 193 countries, plus dependent-territory milestones (1, 3, all 7)
 - **Continents** — one badge per continent, plus "Six Continents" for all inhabited ones
-- **Collections** — 34 regional/thematic groups, from the well-trodden (Schengen, EU, G7, G20, Nordic) to the pointedly niche: Micro States, Disputed & Unrecognised territories, the Hard-to-Reach Club (North Korea, Turkmenistan, Nauru, Tuvalu, Kiribati, Bhutan, Chad, CAR, South Sudan, Yemen), every Landlocked country, Territories & Dependencies — and a run of purely-for-fun ones: the Wine Route, the Beer Belt, the Coffee Belt, the Tea Route, Dollar Diplomacy (countries that officially use the US dollar), Wrong Side Of The Road (left-hand traffic), More Than One Capital, the Holy Trinity (three Caribbean nations named after saints), Himalayan Giants, the "‑land" Club (yes, Switzerland and Thailand count), and Landlocked² (the only two countries in the world landlocked by countries that are themselves landlocked)
-- **Trip Feats** — first trip, 10/25 trips, 3 continents in one trip, 5 countries in one trip, returning to the same country 3+ times, and going to the same one country on 5+ separate trips
-- **Niche Territories** — badges for curated sub-national regions (Gagauzia, Transnistria, Kaliningrad, Scotland, Catalonia, Crimea, Easter Island, Zanzibar, the Kurdistan Region), spotted purely from place coordinates
+- **Collections** — 35 regional/thematic groups, from the well-trodden (Schengen, EU, G7, G20, Nordic) to the pointedly niche: Micro States, Disputed & Unrecognised territories, the Hard-to-Reach Club (North Korea, Turkmenistan, Nauru, Tuvalu, Kiribati, Bhutan, Chad, CAR, South Sudan, Yemen), every Landlocked country, Territories & Dependencies, Island Nations — and a run of purely-for-fun ones: the Wine Route, the Beer Belt, the Coffee Belt, the Tea Route, Dollar Diplomacy (countries that officially use the US dollar), Wrong Side Of The Road (left-hand traffic), More Than One Capital, the Holy Trinity (three Caribbean nations named after saints), Himalayan Giants, the "‑land" Club (yes, Switzerland and Thailand count), and Landlocked² (the only two countries in the world landlocked by countries that are themselves landlocked)
+- **Trip Feats** — first trip, 10/25 trips, 3 continents in one trip, 5 countries in one trip, 2+ countries in a single day, returning to the same country 3+ times, and going to the same one country on 5+ separate trips
+- **Niche Territories** — badges for curated sub-national regions (Gagauzia, Transnistria, Kaliningrad, Scotland, Catalonia, Crimea, Easter Island, Zanzibar, the Kurdistan Region) spotted purely from place coordinates, plus an Arctic Circle badge and an Island Hopper milestone (10+ island nations)
 - **Trivia** — one true, hopefully-fun fact per country, unlocked just by visiting it — 29 countries and counting (Nepal's non-rectangular flag, the Vatican's size, Monaco's density, Iceland's lack of mosquitoes, Istanbul straddling two continents, Yellowstone as the world's first national park, and more)
+
+Every badge also carries a difficulty tier — **Explorer, Adventurer, Legend, Mythical** — shown as a small chip on the badge card, from "visit your first country" (Explorer) up to "visit all 193 UN member states" or "visit Antarctica" (Mythical).
 
 ### Trips tab
 The heart of the plugin. Every trip with country data, showing which countries were visited and marking with ★ any country visited there for the first time.
