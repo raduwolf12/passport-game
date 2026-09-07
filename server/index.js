@@ -495,7 +495,7 @@ module.exports = definePlugin({
                 tripsWithCountries.push({
                   id: trip.id, title: trip.title, start_date: trip.start_date, end_date: trip.end_date,
                   countries: codes, continentCount: continents.size,
-                  newCountries: codes.filter(c => !stamps.find(s => s.country_code === c && s.trip_id < trip.id)),
+                  newCountries: codes.filter(c => stamps.find(s => s.country_code === c && s.trip_id === trip.id)),
                 })
               }
             } catch (_e) {}

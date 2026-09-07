@@ -1,10 +1,10 @@
 {
   "id": "passport-game",
   "name": "Passport Game",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "apiVersion": 1,
   "type": "page",
-  "trek": ">=3.3.0 <4.0.0",
+  "trek": ">=3.3.0 <5.0.0",
   "author": "self-hosted",
   "description": "Turns your trips into a collection game. Countries and territories are detected from your places' own coordinates, never by hand. 80+ badges — milestones, trivia, and deliberately obscure collections.",
   "icon": "Stamp",
